@@ -35,48 +35,57 @@
     vm_name
 )
 
-;;accesserus mémoires
-;;à faire : tester les adresses négatives, le cas ou adr n est pas un nombre renvoyer une erreur
-;;peut etre a modéliser par une methode check-adr car elle est redondante dans les deux fonctions
+;;accesseurs mémoires
+(defparameter *registers* '(:R0 :R1 :R2 :R3 :SP :BP :FP :PC))
+(defparameter *flags* '(:DPP :DE :DPG))
+
 (defun mem-get(vm_name adr)
-    (if (integerp adr)
-        (if (>= adr (array-total-size (get vm_name :MEMORY)))
-            (error "accès à l'addresse ~s hors de la memoire" adr)
-            (if (null (aref (get vm_name :MEMORY) adr))
-                0
-                (aref (get vm_name :MEMORY) adr)
-            )
-        )
+    (check-adr vm_name adr)
+    (if (null (aref (get vm_name :MEMORY) adr))
+        0
+        (aref (get vm_name :MEMORY) adr)
     )
 )
 
 (defun mem-set(vm_name adr val)
-    (if (integerp adr)
-        (if (>= adr (array-total-size (get vm_name :MEMORY)))
-            (error "accès à l'addresse ~s hors de la memoire" adr)
-            (setf (aref (get vm_name :MEMORY) adr) val)
-        )
-    )
+    (check-adr vm_name adr)
+    (setf (aref (get vm_name :MEMORY) adr) val)
 )
 
 ;;accesseurs registres et drapeaux
-;;ajouter des vérifications avec member sur la liste des noms valides
-;;pour setflag vérifier que val vaut 0 ou 1
+
 (defun get-reg(vm_name reg)
-    (get vm_name reg)
+    (if (member reg *registers*)
+        (get vm_name reg)
+        (error "registre ~s inconnu" reg)
+    )
 )
 
 (defun set-reg(vm_name reg val)
-    (setf(get vm_name reg) val)
+    (if (member reg *registers*)
+        (setf(get vm_name reg) val)
+        (error "registre ~s inconnu" reg)
+    )
 )
 
 (defun get-flag(vm_name flag)
-    (get vm_name flag)
+    (if (member flag *flags*)
+        (get vm_name flag)
+        (error "Drapeau ~s inconnu" flag)
+    )
 )
 
 (defun set-flag(vm_name flag val)
-    (setf (get vm_name flag) val)
+    (cond 
+        ((not (member flag *flags*))
+            (error "Drapeau ~s inconnu" flag))
+        ((not (member val '(0 1)))
+            (error "valeur ~s invalide pour le drapeau ~s (0 ou 1)" val flag))
+        (t
+            (setf (get vm_name flag) val))
+    )
 )
+
 
 (defun check-adr(vm_name adr)
     (cond
