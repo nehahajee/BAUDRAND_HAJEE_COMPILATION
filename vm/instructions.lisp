@@ -85,8 +85,14 @@
     )
 )
 
+;;la cible d'un saut est une adresse (entier) ou un registre (JMP R0, JSR R0)
 (defun exec-jmp(vm_name adr)
-    (set-reg vm_name :PC adr)
+    (set-reg vm_name :PC
+        (if (member adr *registers*)
+            (get-reg vm_name adr)
+            adr
+        )
+    )
 )
 
 (defun exec-jl(vm_name adr)
@@ -126,4 +132,22 @@
             (= (get-flag vm_name :DPG) 1))
         (exec-jmp vm_name adr)
     )
+)
+
+(defun exec-jsr(vm_name adr)
+    (stack-push vm_name (get-reg vm_name :PC))
+    (exec-jmp vm_name adr)
+)
+
+(defun exec-rtn(vm_name)
+    (set-reg vm_name :PC (stack-pop vm_name))
+)
+
+(defun exec-nop(vm_name)
+    (declare (ignore vm_name))
+    nil
+)
+
+(defun exec-halt(vm_name)
+    (setf (get vm_name :exitVM) 1)
 )
